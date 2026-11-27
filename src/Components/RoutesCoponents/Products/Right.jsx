@@ -3,7 +3,7 @@ import Cart from './AddtoCart'
 import { useDispatch, useSelector } from 'react-redux'
 import { UserCart, UserData } from '../../../../Redux/User'
 import axios from "axios"
-
+import useLoginLoggedout from '../../../../Hooks/useLoginLoggedout'
 
 const Right = (props) => {
   const dispatch = useDispatch()
@@ -12,129 +12,78 @@ const Right = (props) => {
   const UserCartData = useSelector(state => state.User.UserCartData)
   const userData = useSelector(state => state.User.User)
 
-
   const [OpenCart, setOpenCart] = useState(false)
-  const [Size, setSize] = useState(props?.SizeAvailable?.[0] ?? "S")
-  const [Color, setColor] = useState(props?.ColorAvailable?.[0] ?? "Red" )
+  const [Size, setSize] = useState("S")
+  const [Color, setColor] = useState("Red")
   const [forsubtotal, setforsubtotal] = useState(1)
-  const[Email,setEmail]=useState("")
 
-  const[Second,setSecond]=useState(60)
-  const[Minute,setMinute]=useState(60)
-  const[PrimeHour,setPrimeHour]=useState(60)
-  const[Hours,setHours]=useState(PrimeHour)
-const[HoursRound,setHoursRound]=useState(0)
-  const[Days,setDays]=useState(PrimeHour  )
+  // Countdown timer states
+  const [timeLeft, setTimeLeft] = useState(2 * 24 * 3600 + 15 * 3600 + 20 * 60); // 2 days, 15 hrs, 20 mins
 
+  // Sync available sizes and colors when props load
+  useEffect(() => {
+    if (props.SizeAvailable && props.SizeAvailable.length > 0) {
+      setSize(props.SizeAvailable[0]);
+    }
+  }, [props.SizeAvailable]);
+
+  useEffect(() => {
+    if (props.ColorAvailable && props.ColorAvailable.length > 0) {
+      setColor(props.ColorAvailable[0]);
+    }
+  }, [props.ColorAvailable]);
+
+  // Clean timer effect
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(prev => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const days = Math.floor(timeLeft / (3600 * 24));
+  const hours = Math.floor((timeLeft % (3600 * 24)) / 3600);
+  const minutes = Math.floor((timeLeft % 3600) / 60);
+  const seconds = timeLeft % 60;
 
   const ChildIncrement = () => {
-    setforsubtotal(forsubtotal + 1)
+    setforsubtotal(prev => prev + 1)
   }
 
   const ChildDecrement = () => {
-    setforsubtotal((prev) => (prev > 1 ? prev - 1 : prev))
+    setforsubtotal(prev => (prev > 1 ? prev - 1 : prev))
   }
 
-  let precentage = (percent, price) => {
-    return (percent / 100) * price
+  const precentage = (percent, price) => {
+    return ((Number(percent) || 0) / 100) * (Number(price) || 0)
   }
 
   const childtoparent = () => {
     setOpenCart(!OpenCart)
   }
 
-  const sendingData = async () => {
-    try {
-      const CartSending = await axios.patch("https://e-commerce-backend1-4xl3.onrender.com/user/Cart", {
-         Email: Email,
-          ProductQuantity: forsubtotal,
-          Productid:props.Productid,
-          ProductSize: Size,
-          Color: Color,
-          Productid:props.Productid
-
-      }, { withCredentials: true })
-    }
-    catch (err) {
-      console.log(err.message)
-    }
-  }
+  const { Result, Email } = useLoginLoggedout("https://e-commerce-backend1-4xl3.onrender.com/user/isLoginOut", "User")
 
   const AddtoCart = async () => {
-    setOpenCart(!OpenCart)
+    setOpenCart(true)
 
-    const Addtocart={
-          ProductBrand: props.ProductBrand,
-           ProductName: props.ProductName,
-          ProductPrice: (props.ProductPrice * forsubtotal),
-          ProductRating: props.ProductRating,
-          ProductStock: props.ProductStock,
-          ProductReviews: props.ProductReviews,
-          ProductSize: Size,
-          Color: Color,
-          ProductQuantity: forsubtotal,
-          ProductImage: props.ProductImage,
-          SizeAvailable: props.SizeAvailable,
-          ColorAvailable: props.ColorAvailable,
-        }
-
-     try {
-      const CartSending = await axios.patch("https://e-commerce-backend1-4xl3.onrender.com/user/Cart",
-        {
-          Email: Email,
-          ProductSize: Size,
-          Color: Color,
-          ProductQuantity: forsubtotal,
-          Productid:props.Productid,
- }, { withCredentials: true })
-      console.log("Userdata from the Product Cart is ", props.UserCartData)
-          
-
-    }
-    catch (err) {
-      console.log(err.message)
-    }      
-        
-     
-  }
-
-    const isLogInOut = async () => {
     try {
-      await axios.post("https://e-commerce-backend1-4xl3.onrender.com/user/isLoginOut", {}, { withCredentials: true }).then((data) => {
-        let resposeuserdata = data.data.data.emailAddress
-        setEmail(resposeuserdata)
-        console.log("loginout response ", resposeuserdata)
-      })
-    }
-    catch (err) {
-      console.log(err.message)
+      await axios.patch(
+        "https://e-commerce-backend1-4xl3.onrender.com/user/Cart",
+        {
+          Email: Email || userData?.[0]?.emailAddress,
+          ProductSize: Size,
+          Color: Color,
+          ProductQuantity: forsubtotal,
+          Productid: props.Productid,
+          Wrap: false,
+        },
+        { withCredentials: true }
+      )
+    } catch (err) {
+      console.log("Error adding to cart:", err.message)
     }
   }
-
-  useEffect(() => {
-    isLogInOut()
-  }, [])
-
-  useEffect(() => {
-    sendingData()
-  }, [UserCartData])
-
-useEffect(()=>{
-setInterval(() => {
-
-   setSecond((prev)=>(prev>0?prev-1:(setSecond(60),setMinute(prev=>prev>0?prev-1:(setMinute(60),(setHoursRound(prev=>prev+1)))))))
-
-}, 1000)
-},[])
-
-useEffect(()=>{
-setPrimeHour(prev=>prev-1)
-  setDays( Math.floor(PrimeHour/24))
-  setHours(prev=>prev>0?(PrimeHour-(Math.floor(PrimeHour/24)*24)):(prev=0))
-},[HoursRound])
-
-
-
 
   return (
     <div className='w-full lg:w-[50%] flex flex-col gap-6'>
@@ -155,11 +104,11 @@ setPrimeHour(prev=>prev-1)
         Size={Size}
         Color={Color}
         Productid={props.Productid}
-        Email={Email}
+        Email={Email || userData?.[0]?.emailAddress}
       />
 
       <div className="flex flex-col gap-2">
-        <div className="text-xs font-bold uppercase tracking-widest text-gray-400">{props.ProductBrand}</div>
+        <div className="text-xs font-bold uppercase tracking-widest text-gray-400">{props.ProductBrand || "FASCO"}</div>
         <div className="flex justify-between items-start">
           <h1 className="text-2xl sm:text-3xl font-bold volkhov text-[#484848] leading-tight">{props.ProductName}</h1>
           <button className="p-2 border border-gray-200 rounded-full hover:bg-gray-50 transition-colors">
@@ -171,22 +120,22 @@ setPrimeHour(prev=>prev-1)
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-1">
           {Array.from({ length: 5 }).map((_, i) => (
-            <img 
-              key={i} 
-              src={i < props.ProductRating ? "../Routes/Products/image4.png" : "../Routes/Products/image3.png"} 
-              className='w-4 h-4' 
-              alt="Star" 
+            <img
+              key={i}
+              src={i < (props.ProductRating || 5) ? "../Routes/Products/image4.png" : "../Routes/Products/image3.png"}
+              className='w-4 h-4'
+              alt="Star"
             />
           ))}
         </div>
-        <span className="text-sm text-gray-500 font-medium">({props.ProductReviews} reviews)</span>
+        <span className="text-sm text-gray-500 font-medium">({props.ProductReviews || 31} reviews)</span>
       </div>
 
       <div className="flex items-center gap-4">
         <span className="text-3xl font-bold text-black">
-          ${(props.ProductPrice - precentage(props.ProductSale, props.ProductPrice)).toFixed(2)}
+          ${((Number(props.ProductPrice) || 0) - precentage(props.ProductSale, props.ProductPrice)).toFixed(2)}
         </span>
-        {props.ProductSale > 0 && (
+        {Number(props.ProductSale) > 0 && (
           <div className='flex items-center gap-2'>
             <span className="text-lg text-gray-400 line-through">${props.ProductPrice}</span>
             <span className="bg-red-500 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
@@ -198,19 +147,19 @@ setPrimeHour(prev=>prev-1)
 
       <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-100 rounded-2xl text-red-600">
         <img src="../Routes/Products/image6.png" className='w-5 h-5' alt="Hot" />
-        <p className="text-sm font-medium">{props.ProductReviews} people are viewing this right now</p>
+        <p className="text-sm font-medium">{props.ProductReviews || 24} people are viewing this right now</p>
       </div>
 
       <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex flex-col sm:flex-row justify-between gap-4">
         <span className="text-amber-800 font-bold text-sm">🔥 Hurry up! Sale ends in:</span>
         <div className="flex gap-4 text-amber-900 font-mono font-bold text-sm">
-          <span>{Days}d</span><span>:</span><span>{Hours}h</span><span>:</span><span>{Minute}m</span><span>:</span><span>{Second}s</span>
+          <span>{days}d</span><span>:</span><span>{hours}h</span><span>:</span><span>{minutes}m</span><span>:</span><span>{seconds}s</span>
         </div>
       </div>
 
       <div className="flex flex-col gap-3">
         <div className="flex justify-between items-center text-sm">
-          <span className="text-gray-500 font-medium">Only <span className="text-black font-bold">{props.ProductStock}</span> items left!</span>
+          <span className="text-gray-500 font-medium">Only <span className="text-black font-bold">{props.ProductStock || 5}</span> items left!</span>
         </div>
         <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
           <div className="h-full bg-red-500 rounded-full" style={{ width: '15%' }}></div>
@@ -221,10 +170,11 @@ setPrimeHour(prev=>prev-1)
         <div className="flex flex-col gap-3">
           <span className="text-sm font-bold text-gray-700">Select Size: <span className="text-black">{Size}</span></span>
           <div className="flex flex-wrap gap-2">
-            {props?.SizeAvailable?.map((ite) => (
-              <button 
+            {(props?.SizeAvailable && props.SizeAvailable.length > 0 ? props.SizeAvailable : ["S", "M", "L", "XL"]).map((ite) => (
+              <button
                 key={ite}
-                onClick={() => setSize(ite)} 
+                type="button"
+                onClick={() => setSize(ite)}
                 className={`w-10 h-10 rounded-xl text-sm font-bold border transition-all ${Size === ite ? 'bg-black text-white border-black' : 'border-gray-200 hover:border-black'}`}
               >
                 {ite}
@@ -235,11 +185,12 @@ setPrimeHour(prev=>prev-1)
         <div className="flex flex-col gap-3">
           <span className="text-sm font-bold text-gray-700">Select Color: <span className="text-black capitalize">{Color}</span></span>
           <div className="flex flex-wrap gap-3">
-            {props?.ColorAvailable?.map((ite) => (
-              <button 
+            {(props?.ColorAvailable && props.ColorAvailable.length > 0 ? props.ColorAvailable : ["black", "blue", "red"]).map((ite) => (
+              <button
                 key={ite}
-                onClick={() => setColor(ite)} 
-                className={`w-8 h-8 rounded-full border-2 transition-all ${Color === ite ? 'border-black' : 'border-transparent'}`}
+                type="button"
+                onClick={() => setColor(ite)}
+                className={`w-8 h-8 rounded-full border-2 transition-all ${Color === ite ? 'border-black scale-110' : 'border-transparent'}`}
                 style={{ backgroundColor: ite }}
               />
             ))}
@@ -250,15 +201,16 @@ setPrimeHour(prev=>prev-1)
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex items-center justify-between border border-gray-200 rounded-xl px-4 py-3 sm:w-32">
-            <button className="text-xl font-bold hover:text-black transition-colors" onClick={() => setforsubtotal(prev => (prev > 1 ? prev - 1 : prev))}>-</button>
+            <button type="button" className="text-xl font-bold hover:text-black transition-colors" onClick={ChildDecrement}>-</button>
             <span className="font-bold">{forsubtotal}</span>
-            <button className="text-xl font-bold hover:text-black transition-colors" onClick={() => setforsubtotal(forsubtotal + 1)}>+</button>
+            <button type="button" className="text-xl font-bold hover:text-black transition-colors" onClick={ChildIncrement}>+</button>
           </div>
-          <button 
-            onClick={AddtoCart} 
-            className="flex-grow bg-black text-white py-4 rounded-xl font-bold hover:bg-gray-800 transition-all shadow-xl shadow-black/10 active:scale-95"
+          <button
+            type="button"
+            onClick={AddtoCart}
+            className="flex-grow bg-black text-white py-4 rounded-xl font-bold hover:bg-gray-800 transition-all shadow-xl shadow-black/10 active:scale-95 cursor-pointer"
           >
-            Add to cart — ${((props.ProductPrice - precentage(props.ProductSale, props.ProductPrice)) * forsubtotal).toFixed(2)}
+            Add to cart — ${(((Number(props.ProductPrice) || 0) - precentage(props.ProductSale, props.ProductPrice)) * forsubtotal).toFixed(2)}
           </button>
         </div>
       </div>
@@ -269,7 +221,7 @@ setPrimeHour(prev=>prev-1)
           { img: "image8.png", label: "Ask Question" },
           { img: "image9.png", label: "Share" }
         ].map(item => (
-          <button key={item.label} className="flex items-center justify-center gap-2 text-xs font-bold text-gray-500 hover:text-black transition-colors">
+          <button key={item.label} type="button" className="flex items-center justify-center gap-2 text-xs font-bold text-gray-500 hover:text-black transition-colors">
             <img src={`../Routes/Products/${item.img}`} className='w-4 h-4' alt={item.label} />
             {item.label}
           </button>

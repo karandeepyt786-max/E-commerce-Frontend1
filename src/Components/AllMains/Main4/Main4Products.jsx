@@ -1,43 +1,55 @@
 import axios from 'axios';
 import React, { useState } from 'react'
 import { IoIosAddCircle } from "react-icons/io";
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 const Main4Products = (props) => {
-const location=useLocation()
+  const location = useLocation()
+  const navigate = useNavigate()
 
-const[Sales,setSales]=useState(0)
+  const [Sales, setSales] = useState(props.ProductSale || 0)
+  const [currentSale, setCurrentSale] = useState(props.ProductSale || 0)
 
-  // console.log(Array.from({length:4}))
-  
-
-  let precentage = (percent, price) => {
-    return (percent / 100) * price
+  const precentage = (percent, price) => {
+    return ((Number(percent) || 0) / 100) * (Number(price) || 0)
   }
 
-  const SaleSetter=async(e,key)=>{
+  const productId = props.productKey || props._id
 
-    console.log("sale setter ",e,key)
-    console.log(Sales)
-    try{
-   let response=  await  axios.post("https://e-commerce-backend1-4xl3.onrender.com/Admin/AddSales",{id:key,Sales:Sales},{withCredentials:true})
-  //  console.log(response.data)
-
+  const SaleSetter = async (e, key) => {
+    e.stopPropagation()
+    try {
+      const response = await axios.post(
+        "https://e-commerce-backend1-4xl3.onrender.com/Admin/AddSales",
+        { id: key, Sales: Number(Sales) },
+        { withCredentials: true }
+      )
+      setCurrentSale(Number(Sales))
+      alert(`Sale updated to ${Sales}%!`)
+    } catch (err) {
+      console.log("Error updating sale:", err.message)
     }
-    catch(err){
-      console.log(err.message)
-    }
-
   }
 
+  const handleCardClick = () => {
+    if (productId) {
+      navigate(`/Products/${productId}`)
+    }
+  }
 
   return (
-
-    <div className='w-full max-w-[320px] rounded-2xl flex flex-col items-center p-4 bg-white shadow-sm hover:shadow-md transition-shadow gap-4 relative border border-gray-100'>
+    <div
+      onClick={handleCardClick}
+      className='w-full max-w-[320px] rounded-2xl flex flex-col items-center p-4 bg-white shadow-sm hover:shadow-md transition-shadow gap-4 relative border border-gray-100 cursor-pointer'
+    >
       <div className="w-full aspect-[4/3] overflow-hidden rounded-xl bg-gray-100">
-        <img src={props.ProductImage?.startsWith('http') ? props.ProductImage : `https://e-commerce-backend1-4xl3.onrender.com/Products/${props.ProductImage}`} className='w-full h-full object-cover' alt={props.ProductName} />
+        <img
+          src={props.ProductImage?.startsWith('http') ? props.ProductImage : `https://e-commerce-backend1-4xl3.onrender.com/Products/${props.ProductImage}`}
+          className='w-full h-full object-cover hover:scale-105 transition-transform duration-300'
+          alt={props.ProductName}
+        />
       </div>
-      
+
       <div className="w-full flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <div className="text-[#484848] font-bold text-base truncate">{props.ProductName}</div>
@@ -58,10 +70,10 @@ const[Sales,setSales]=useState(0)
 
         <div className="flex items-center justify-between mt-1">
           <div className="flex items-baseline gap-2">
-            {props.ProductSale ? (
+            {currentSale > 0 ? (
               <>
                 <span className="text-[#484848] font-bold text-xl">
-                  ${(props.ProductPrice - precentage(props.ProductSale, props.ProductPrice)).toFixed(2)}
+                  ${((Number(props.ProductPrice) || 0) - precentage(currentSale, props.ProductPrice)).toFixed(2)}
                 </span>
                 <strike className="text-gray-400 text-sm">
                   ${props.ProductPrice}
@@ -71,7 +83,7 @@ const[Sales,setSales]=useState(0)
               <span className="text-[#484848] font-bold text-xl">${props.ProductPrice}</span>
             )}
           </div>
-          
+
           {props.ProductStock > 10 ? (
             <span className="text-[10px] text-white bg-green-500 px-2 py-1 rounded-full">Stock Available</span>
           ) : props.ProductStock > 0 ? (
@@ -82,17 +94,20 @@ const[Sales,setSales]=useState(0)
         </div>
 
         {location.pathname === "/AdminAllProducts" && (
-          <div className='mt-4 flex items-center gap-2 border-t pt-4'>
-            <input 
-              type="number" 
-              onChange={(e) => setSales(e.target.value)} 
-              placeholder='Sale %' 
-              className='text-[12px] border rounded px-2 py-1 w-full' 
+          <div
+            className='mt-4 flex items-center gap-2 border-t pt-4'
+            onClick={(e) => e.stopPropagation()}
+          >
+            <input
+              type="number"
+              onChange={(e) => setSales(e.target.value)}
+              placeholder='Sale %'
+              className='text-[12px] border rounded px-2 py-1 w-full focus:outline-none focus:border-black'
             />
-            <IoIosAddCircle 
-              className="text-green-500 cursor-pointer shrink-0" 
-              size={32} 
-              onClick={(e) => SaleSetter(e, props.productKey)} 
+            <IoIosAddCircle
+              className="text-green-500 cursor-pointer shrink-0 hover:text-green-600 transition-colors"
+              size={32}
+              onClick={(e) => SaleSetter(e, productId)}
             />
           </div>
         )}

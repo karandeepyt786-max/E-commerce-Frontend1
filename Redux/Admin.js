@@ -1,28 +1,34 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-const AdminSlice=createSlice({
-    name:"Admin",
-    initialState:{
-        value:100,
-        Admin:[],
-        SingleProduct:[]
+const AdminSlice = createSlice({
+  name: "Admin",
+  initialState: {
+    value: null,
+    Admin: [],
+    SingleProduct: {},
+  },
+  reducers: {
+    AdminStatus: (state, action) => {
+      state.value = action.payload?.status ?? null;
     },
-    reducers:{
-        AdminStatus:(state,data)=>{
-           state.value=data.payload.status
-           console.log("now dispatch ",state)
-        },
-       AdminData:(state,action)=>{
-state.Admin.push(action.payload.Details)
-// state.User.length>1?state.User=[]:""
-        },
-   setSingleProduct: (state, action) => {
-      state.SingleProduct = action.payload.Product; // directly assign object
-      console.log("single product is",state.SingleProduct);
+    AdminData: (state, action) => {
+      if (!action.payload?.Details) {
+        state.Admin = [];
+      } else {
+        state.Admin = [action.payload.Details];
+      }
     },
-    }
-})
+    setSingleProduct: (state, action) => {
+      state.SingleProduct = action.payload?.Product || {};
+    },
+    logoutAdmin: (state) => {
+      state.value = null;
+      state.Admin = [];
+      state.SingleProduct = {};
+    },
+  },
+});
 
-
-export const {AdminStatus,AdminData,setSingleProduct}=AdminSlice.actions
-export default AdminSlice.reducer
+export const { AdminStatus, AdminData, setSingleProduct, logoutAdmin } =
+  AdminSlice.actions;
+export default AdminSlice.reducer;

@@ -1,9 +1,10 @@
 import React from 'react'
+import Order from '../RoutesCoponents/Order/Order'
 
 const UserOrder = () => {
   return (
-    <div>
-      order
+    <div className='w-full'>
+      <Order />
     </div>
   )
 }

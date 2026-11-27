@@ -1,6 +1,6 @@
 import React from 'react'
 import Home from './Components/Home'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import Shop from './Components/RoutesCoponents/Shop/Shop'
 import Products from './Components/RoutesCoponents/Products/Products'
 import ShoppingCart from './Components/RoutesCoponents/ShoppingCart.jsx/ShoppingCart'
@@ -19,13 +19,7 @@ import AdminAllProducts from './Components/AdminPanel/AdminAllProducts'
 import UserCart from './Components/AccountForms/UserCart'
 import UserOrder from './Components/AccountForms/UserOrder'
 import Error from './Components/Error'
-
-
-import {Navigate} from "react-router-dom"
 import Order from './Components/RoutesCoponents/Order/Order'
-
-
-
 
 const App = () => {
   return (
@@ -33,6 +27,7 @@ const App = () => {
       <Routes>
         <Route path='/' element={<Home />} />
         <Route path='/Shop' element={<Shop />} />
+        <Route path='/Products' element={<Navigate to="/Shop" replace />} />
         <Route path='/Products/:id' element={<Products />} />
         <Route path='/Cart' element={<ShoppingCart />} />
         <Route path='/ForgetPassword' element={<ForgetPassword />} />
@@ -46,9 +41,7 @@ const App = () => {
         <Route path='/UserOrder' element={<UserOrder />} />
         <Route path='/UserCart' element={<UserCart />} />
 
-
-
-        <Route path='/AdminSigninPanel' element={<AdminSigninPanel/>} />
+        <Route path='/AdminSigninPanel' element={<AdminSigninPanel />} />
         <Route path='/AdminSignupPanel' element={<AdminSignupPanel />} />
         <Route path='/AdminProfile' element={<AdminProfile />} />
         <Route path='/CreateProduct' element={<CreateProduct />} />
@@ -56,12 +49,8 @@ const App = () => {
 
         <Route path='/Order' element={<Order />} />
 
-
-
-        {/* <Route path="*" element={<Navigate to="/not-found" />} /> */}
-        {/* <Route path="/not-found" element={<Error />}/> */}
-
-
+        <Route path="/not-found" element={<Error />} />
+        <Route path="*" element={<Navigate to="/not-found" replace />} />
       </Routes>
     </div>
   )

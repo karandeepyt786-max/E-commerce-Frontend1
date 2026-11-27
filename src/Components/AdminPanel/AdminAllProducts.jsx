@@ -8,7 +8,7 @@ import ChangeSales from './ChangeSales';
 
 
 const AdminAllProducts = () => {
-        const [products, setproducts] = useState([]);
+    const [products, setproducts] = useState([]);
 
     const GetAllProducts = async () => {
         try {
@@ -27,21 +27,21 @@ const AdminAllProducts = () => {
     useEffect(() => {
         console.log("Updated products:", products);
     }, [products]);
-    
-  return (
-    <div className='flex flex-wrap justify-center'>
-        <ChangeSales/>
-        {
-            products.map((ite)=>(
 
-                <Main4Products productKey={ite._id} ProductPrice={ite.ProductPrice} ProductSale={ite.ProductSale} ProductStock={ite.ProductStock} ProductReviews={ite.ProductReviews} ProductBrand={ite.ProductBrand} ProductImage={ite.ProductImage} ProductName={ite.ProductName}/>
-            ))
-        }
+    return (
+        <div className='flex flex-wrap justify-center'>
+            <ChangeSales />
+            {
+                products.map((ite) => (
+
+                    <Main4Products productKey={ite._id} ProductPrice={ite.ProductPrice} ProductSale={ite.ProductSale} ProductStock={ite.ProductStock} ProductReviews={ite.ProductReviews} ProductBrand={ite.ProductBrand} ProductImage={ite.ProductImage} ProductName={ite.ProductName} />
+                ))
+            }
 
 
 
-    </div>
-  )
+        </div>
+    )
 }
 
 export default AdminAllProducts
